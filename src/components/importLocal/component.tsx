@@ -262,8 +262,7 @@ const ImportLocal = (props: ImportLocalProps) => {
   const handleAddBook = (
     book: BookModel,
     buffer: ArrayBuffer,
-    sourcePath?: string,
-    isConverted = false
+    sourcePath?: string
   ) => {
     return new Promise<void>(async (resolve) => {
       toast.loading(
@@ -272,65 +271,15 @@ const ImportLocal = (props: ImportLocalProps) => {
           id: "add-book",
         }
       );
-      let isImportPath =
-        ConfigService.getReaderConfig("isImportPath") === "yes";
-      // A converted book has no readable source file, so its PDF always has to
-      // be written into the library; opening it in place is not an option.
-      const isPreventAdd =
-        !isConverted && ConfigService.getReaderConfig("isPreventAdd") === "yes";
-      if (isElectron && isImportPath) {
-        const fs = window.electronAPI.fs;
-        if (!book.path || !fs.existsSync(book.path)) {
-          isImportPath = false;
-        }
-      }
-      if (stateRef.current.isOpenFile) {
-        if (isPreventAdd) {
-          //ignore
-        } else if (
-          isAuthed &&
-          ConfigService.getItem("defaultSyncOption")
-        ) {
-          await BookUtil.addBook(
-            book.key,
-            book.format.toLowerCase(),
-            buffer,
-            sourcePath
-          );
-          await CoverUtil.addCover(book);
-        } else if (isImportPath) {
-          await CoverUtil.addCover(book);
-          //ignore
-        } else {
-          await BookUtil.addBook(
-            book.key,
-            book.format.toLowerCase(),
-            buffer,
-            sourcePath
-          );
-          await CoverUtil.addCover(book);
-        }
-        if (isPreventAdd) {
-          handleJump(book);
-          setState({ isOpenFile: false });
-          toast.dismiss("add-book");
-          return resolve();
-        }
-      } else {
-        if (
-          !isImportPath ||
-          (isAuthed && ConfigService.getItem("defaultSyncOption"))
-        ) {
-          await BookUtil.addBook(
-            book.key,
-            book.format.toLowerCase(),
-            buffer,
-            sourcePath
-          );
-        }
-
-        await CoverUtil.addCover(book);
-      }
+      // 所有导入的书籍都强制在软件书库内保存一份副本，
+      // 阅读时只使用书库副本，不再支持仅链接原文件路径。
+      await BookUtil.addBook(
+        book.key,
+        book.format.toLowerCase(),
+        buffer,
+        sourcePath
+      );
+      await CoverUtil.addCover(book);
 
       handleReadingBook(book);
       ConfigService.setListConfig(book.key, "recentBooks");
@@ -875,8 +824,7 @@ const ImportLocal = (props: ImportLocalProps) => {
     await handleAddBook(
       result as BookModel,
       file_content as ArrayBuffer,
-      filePath,
-      isConverted
+      filePath
     );
 
     return result as BookModel;

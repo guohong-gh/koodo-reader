@@ -16,8 +16,6 @@ import SwitchRow from "../../../components/readerSettings/switchRow";
 export interface SettingInfoState {
   isMergeWord: boolean;
 
-  isImportPath: boolean;
-
   isDisableTrashBin: boolean;
   isDeleteShelfBook: boolean;
   isPreventSleep: boolean;
@@ -36,7 +34,6 @@ export interface SettingInfoState {
   isDeleteOriginal: boolean;
 
   isHideShelfBook: boolean;
-  isPreventAdd: boolean;
   startupShelf: string;
 }
 
@@ -44,9 +41,7 @@ declare var window: any;
 const GeneralSetting = () => {
   const { t } = useTranslation();
   const [state, setState] = useState<Record<string, any>>({
-    isImportPath: ConfigService.getReaderConfig("isImportPath") === "yes",
     isMergeWord: ConfigService.getReaderConfig("isMergeWord") === "yes",
-    isPreventAdd: ConfigService.getReaderConfig("isPreventAdd") === "yes",
     isDisableTrashBin:
       ConfigService.getReaderConfig("isDisableTrashBin") === "yes",
     isDeleteShelfBook:

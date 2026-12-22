@@ -1,7 +1,7 @@
 {
   "name": "koodo-reader",
   "main": "main.js",
-  "version": "2.5.2",
+  "version": "2.5.3",
   "description": "Koodo Reader is a cross-platform ebook reader",
   "author": {
     "name": "App by Troye",
@@ -381,8 +381,8 @@
     },
     "nsis": {
       "artifactName": "Koodo-Reader-${version}-${arch}-Win.${ext}",
-      "oneClick": true,
-      "allowToChangeInstallationDirectory": false,
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
       "buildUniversalInstaller": false,
       "include": "assets/windows/installer.nsh"
     },

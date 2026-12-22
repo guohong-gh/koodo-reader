@@ -218,13 +218,7 @@ class BookUtil {
         `book`,
         book.key + "." + book.format
       );
-      if (fs.existsSync(_bookPath)) {
-        return _bookPath;
-      } else if (book.path && fs.existsSync(book.path)) {
-        return book.path;
-      } else {
-        return "";
-      }
+      return fs.existsSync(_bookPath) ? _bookPath : "";
     } else {
       return "";
     }

@@ -46,13 +46,6 @@ export const generalSettingList = [
     propName: "isMinimizeToTray",
   },
   {
-    isElectron: true,
-    title: "Open book without adding it to library",
-    desc: "When opening books in the file manager with Koodo, the opened books won't be added to the library",
-    propName: "isPreventAdd",
-  },
-
-  {
     isElectron: false,
     title: "Auto precache books after import",
     desc: "Pre-cache books after import to increase opening speed, Koodo will generate a precache version of the original book and save it into your library",
@@ -93,12 +86,6 @@ export const generalSettingList = [
     isElectron: true,
     title: "Open url with built-in browser",
     propName: "isUseBuiltIn",
-  },
-  {
-    isElectron: true,
-    title: "Import books as link",
-    desc: "The imported books will not be copied to library, only linked to the original book path",
-    propName: "isImportPath",
   },
 ];
 export const appearanceSettingList = [
