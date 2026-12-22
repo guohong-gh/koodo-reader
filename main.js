@@ -998,6 +998,8 @@ const createMainWin = () => {
   ipcMain.handle("discord-rpc-clear", async (event) => {
     await clearDiscordActivity();
   });
+  // 更新源：自建 fork 的 GitHub Releases，资产命名由 package.json 的 nsis.artifactName 决定
+  const UPDATE_REPO = "guohong-gh/koodo-reader";
   ipcMain.handle("update-win-app", (event, config) => {
     let fileName = `koodo-reader-installer.exe`;
     let supportedArchs = ["x64", "ia32", "arm64"];
@@ -1007,11 +1009,36 @@ const createMainWin = () => {
       return;
     }
 
-    let url = `https://dl.koodoreader.com/v${config.version}/Koodo-Reader-${config.version}-${arch}.exe`;
+    let url = `https://github.com/${UPDATE_REPO}/releases/download/v${config.version}/Koodo-Reader-${config.version}-${arch}-Win.exe`;
     const https = require("https");
     const { spawn } = require("child_process");
     const file = fs.createWriteStream(path.join(app.getPath("temp"), fileName));
-    downloadRequest = https.get(url, (res) => {
+    const requestOptions = { headers: { "User-Agent": "Koodo-Reader" } };
+    const onResponse = (currentUrl, res) => {
+      // GitHub 资产下载会 302 跳转到 objects.githubusercontent.com，需要跟随重定向
+      if (
+        [301, 302, 303, 307, 308].includes(res.statusCode) &&
+        res.headers.location
+      ) {
+        res.resume();
+        const nextUrl = new URL(res.headers.location, currentUrl).toString();
+        downloadRequest = https.get(
+          nextUrl,
+          requestOptions,
+          onResponse.bind(null, nextUrl)
+        );
+        downloadRequest.on("error", (err) => {
+          console.error("请求更新包失败:", err.message);
+          file.destroy();
+        });
+        return;
+      }
+      if (res.statusCode !== 200) {
+        console.error(`下载更新包失败，HTTP 状态码: ${res.statusCode}`);
+        res.resume();
+        file.destroy();
+        return;
+      }
       const totalSize = parseInt(res.headers["content-length"], 10);
       let downloadedSize = 0;
       res.on("data", (chunk) => {
@@ -1069,7 +1096,12 @@ const createMainWin = () => {
           console.error(`spawn 执行异常: ${err.message}`);
         }
       });
-    });
+    };
+    downloadRequest = https.get(
+      url,
+      requestOptions,
+      onResponse.bind(null, url)
+    );
     // 请求本身失败（断网、取消下载）时同样不能让 error 事件冒泡到主进程
     downloadRequest.on("error", (err) => {
       console.error("请求更新包失败:", err.message);

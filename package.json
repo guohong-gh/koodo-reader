@@ -1,7 +1,7 @@
 {
   "name": "koodo-reader",
   "main": "main.js",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Koodo Reader is a cross-platform ebook reader",
   "author": {
     "name": "App by Troye",
@@ -190,7 +190,7 @@
     "publish": {
       "provider": "github",
       "repo": "koodo-reader",
-      "owner": "koodo-reader"
+      "owner": "guohong-gh"
     },
     "buildDependenciesFromSource": false,
     "nodeGypRebuild": false,
@@ -380,7 +380,7 @@
       "backgroundColor": "transparent"
     },
     "nsis": {
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "artifactName": "Koodo-Reader-${version}-${arch}-Win.${ext}",
       "oneClick": true,
       "allowToChangeInstallationDirectory": false,
       "buildUniversalInstaller": false,

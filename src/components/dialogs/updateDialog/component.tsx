@@ -7,8 +7,6 @@ import { Trans } from "react-i18next";
 import LazyLottie from "../../lazyLottie";
 import {
   compareVersions,
-  getWebsiteLang,
-  getWebsiteUrl,
   openExternalUrl,
 } from "../../../utils/common";
 import { isElectron } from "react-device-detect";
@@ -16,6 +14,7 @@ import { sleep } from "../../../utils/common";
 import {
   checkDeveloperUpdate,
   checkStableUpdate,
+  getReleaseUrl,
   handleClearToken,
 } from "../../../utils/request/common";
 import { ConfigService } from "../../../assets/lib/kookit-extra-browser.min";
@@ -51,6 +50,9 @@ const UpdateInfo = () => {
           res = await checkStableUpdate();
         } else {
           res = await checkDeveloperUpdate();
+        }
+        if (!res) {
+          return;
         }
         const newVersion = res.version;
         const stableVersion = res.stable_version || "1.0.0";
@@ -203,13 +205,7 @@ const UpdateInfo = () => {
                       }, 500);
                     }
                   } else {
-                    openExternalUrl(
-                      getWebsiteUrl() +
-                        getWebsiteLang() +
-                        "/download" +
-                        "?version=" +
-                        (updateLog.stable === "yes" ? "stable" : "developer")
-                    );
+                    openExternalUrl(getReleaseUrl(updateLog.version));
                   }
                 }}
               >
@@ -220,13 +216,7 @@ const UpdateInfo = () => {
               <div
                 className="new-version-skip"
                 onClick={() => {
-                  openExternalUrl(
-                    getWebsiteUrl() +
-                      getWebsiteLang() +
-                      "/download" +
-                      "?version=" +
-                      (updateLog.stable === "yes" ? "stable" : "developer")
-                  );
+                  openExternalUrl(getReleaseUrl(updateLog.version));
                 }}
               >
                 <Trans>Download in Browser</Trans>

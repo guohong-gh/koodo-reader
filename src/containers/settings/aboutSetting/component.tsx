@@ -13,7 +13,7 @@ import {
 } from "../../../utils/common";
 import copyTextToClipboard from "copy-text-to-clipboard";
 import { isElectron } from "react-device-detect";
-import { checkDeveloperUpdate } from "../../../utils/request/common";
+import { checkDeveloperUpdate, getReleaseUrl } from "../../../utils/request/common";
 
 declare var window: any;
 
@@ -39,6 +39,10 @@ const AboutSetting = () => {
                   id: "checking_update",
                 });
                 let res = await checkDeveloperUpdate();
+                if (!res) {
+                  toast.dismiss("checking_update");
+                  return;
+                }
                 const newVersion = res.version;
                 if (newVersion === packageJson.version) {
                   toast.success(t("You are using the latest version"), {
@@ -52,12 +56,7 @@ const AboutSetting = () => {
                     }
                   );
                   setTimeout(() => {
-                    openExternalUrl(
-                      getWebsiteUrl() +
-                        getWebsiteLang() +
-                        "/download" +
-                        "?version=developer"
-                    );
+                    openExternalUrl(getReleaseUrl(newVersion));
                   }, 1000);
                 }
               }}
@@ -73,7 +72,7 @@ const AboutSetting = () => {
         <span
           className="change-location-button"
           onClick={() => {
-            openExternalUrl(getWebsiteUrl() + getWebsiteLang() + "/changelog");
+            openExternalUrl(getReleaseUrl());
           }}
         >
           <Trans>Visit</Trans>

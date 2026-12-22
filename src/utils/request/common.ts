@@ -17,11 +17,85 @@ const CN_PUBLIC_URL = "https://api.koodoreader.cn";
 export const getPublicUrl = () => {
   return getServerRegion() === "china" ? CN_PUBLIC_URL : PUBLIC_URL;
 };
-export const checkDeveloperUpdate = async () => {
-  let res = await axios.get(
-    getPublicUrl() + `/api/update_dev?name=${navigator.language}`
-  );
-  return res.data.log;
+// 更新源：自建 fork 的 GitHub Releases
+export const UPDATE_REPO = "guohong-gh/koodo-reader";
+const GITHUB_RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=20`;
+const GITHUB_RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;
+export const getReleaseUrl = (version?: string) => {
+  return version ? `${GITHUB_RELEASES_PAGE}/tag/v${version}` : GITHUB_RELEASES_PAGE;
+};
+
+interface UpdateLog {
+  version: string;
+  stable: string;
+  stable_version: string;
+  skippable: string;
+  new: string[];
+  fix: string[];
+}
+
+const parseReleaseNotes = (body: string) => {
+  const newItems: string[] = [];
+  const fixItems: string[] = [];
+  let section: "new" | "fix" = "new";
+  (body || "").split(/\r?\n/).forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("<!--")) return;
+    const heading = line.replace(/^#{1,6}\s*/, "").replace(/[*_`]/g, "").trim();
+    if (/^(what'?s new|new features?|changelog|新功能|新特性|更新内容|新增)/i.test(heading)) {
+      section = "new";
+      return;
+    }
+    if (/^(what'?s (been )?fixed|bug ?fix(e?s)?|fixes|修复|问题修复)/i.test(heading)) {
+      section = "fix";
+      return;
+    }
+    const item = line.replace(/^[-*•]\s*/, "").replace(/^\d+\.\s*/, "").trim();
+    if (!item) return;
+    if (section === "fix") {
+      fixItems.push(item);
+    } else {
+      newItems.push(item);
+    }
+  });
+  return { new: newItems, fix: fixItems };
+};
+
+const toUpdateLog = (release: any, stableVersion: string): UpdateLog => {
+  const body: string = release.body || "";
+  const notes = parseReleaseNotes(body);
+  return {
+    version: String(release.tag_name || "").replace(/^v/i, ""),
+    stable: release.prerelease ? "no" : "yes",
+    stable_version: stableVersion,
+    skippable: body.includes("<!-- skippable -->") ? "yes" : "no",
+    new: notes.new,
+    fix: notes.fix,
+  };
+};
+
+const fetchGithubReleases = async (): Promise<any[]> => {
+  try {
+    const res = await axios.get(GITHUB_RELEASES_API, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    return (Array.isArray(res.data) ? res.data : []).filter(
+      (item: any) => item && !item.draft && item.tag_name
+    );
+  } catch (error) {
+    console.error("获取更新信息失败:", error);
+    return [];
+  }
+};
+
+export const checkDeveloperUpdate = async (): Promise<UpdateLog | null> => {
+  const releases = await fetchGithubReleases();
+  if (!releases.length) return null;
+  const latestStable = releases.find((item: any) => !item.prerelease);
+  const stableVersion = latestStable
+    ? String(latestStable.tag_name).replace(/^v/i, "")
+    : String(releases[0].tag_name).replace(/^v/i, "");
+  return toUpdateLog(releases[0], stableVersion);
 };
 export const uploadFile = async (url: string, file: any) => {
   return new Promise<boolean>((resolve) => {
@@ -36,11 +110,12 @@ export const uploadFile = async (url: string, file: any) => {
       });
   });
 };
-export const checkStableUpdate = async () => {
-  let res = await axios.get(
-    getPublicUrl() + `/api/update?name=${navigator.language}`
-  );
-  return res.data.log;
+export const checkStableUpdate = async (): Promise<UpdateLog | null> => {
+  const releases = await fetchGithubReleases();
+  const target = releases.find((item: any) => !item.prerelease);
+  if (!target) return null;
+  const version = String(target.tag_name).replace(/^v/i, "");
+  return toUpdateLog(target, version);
 };
 export const handleExitApp = async () => {
   toast.error(i18n.t("Authorization failed, please login again"));
