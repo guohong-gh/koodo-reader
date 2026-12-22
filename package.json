@@ -390,7 +390,9 @@
       "base": "core22",
       "publish": [
         {
-          "provider": "github"
+          "provider": "github",
+          "owner": "guohong-gh",
+          "repo": "koodo-reader"
         }
       ]
     }
