@@ -11,6 +11,7 @@ import {
   CollectionUtil,
 } from "../../assets/lib/kookit-extra-browser.min";
 import UpdateInfo from "../../components/dialogs/updateDialog";
+import UpdateBanner from "../../components/updateBanner";
 import { generateSnapshot } from "../../utils/file/backup";
 import chatWidget from "../../assets/images/chat-widget.png";
 import { isElectron } from "react-device-detect";
@@ -1076,6 +1077,7 @@ const Header = (props: HeaderProps) => {
       />
       <SupportDialog />
       <UpdateInfo />
+      <UpdateBanner />
     </div>
   );
 };

@@ -169,6 +169,483 @@ let syncUtilCache = {};
 let pickerUtilCache = {};
 let downloadRequest = null;
 
+// ===== 自动更新（Windows） =====
+// 启动后在后台检测新版本并静默下载，下载完成后由用户点一次「重启并更新」。
+// 安装参数走 electron-builder 的 NSIS 约定：/S 静默安装、--updated 跳过安装向导页面、
+// --force-run 安装结束后自动拉起应用（见 app-builder-lib/templates/nsis/installSection.nsh）。
+const UPDATE_REPO = "guohong-gh/koodo-reader";
+// 直连 GitHub 在部分网络下会被重置，失败后按顺序换公共加速镜像重试；空串表示官方地址
+const UPDATE_MIRROR_PREFIXES = [
+  "",
+  "https://gh-proxy.com/",
+  "https://ghfast.top/",
+];
+const AUTO_UPDATE_CHECK_DELAY = 8000;
+const updateState = {
+  status: "idle", // idle | checking | downloading | downloaded | error
+  version: "",
+  progress: 0,
+  downloadedMB: 0,
+  totalMB: 0,
+  error: "",
+};
+let updateTargetVersion = "";
+let updateFileStream = null;
+let updateProgressAt = 0;
+let updateRetryCount = 0;
+
+const isAutoUpdateSupported = () =>
+  process.platform === "win32" && process.windowsStore !== true;
+
+const normalizeVersion = (value) =>
+  String(value || "")
+    .replace(/^v/i, "")
+    .trim();
+
+const compareUpdateVersion = (a, b) => {
+  const left = normalizeVersion(a).split(".");
+  const right = normalizeVersion(b).split(".");
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) {
+    const x = parseInt(left[i], 10) || 0;
+    const y = parseInt(right[i], 10) || 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+};
+
+const getUpdateDir = () => path.join(app.getPath("userData"), "updates");
+const getUpdateInstallerName = (version) =>
+  `Koodo-Reader-${normalizeVersion(version)}-${os.arch()}-Win.exe`;
+const getUpdateInstallerPath = (version) =>
+  path.join(getUpdateDir(), getUpdateInstallerName(version));
+
+const emitUpdateState = (patch) => {
+  Object.assign(updateState, patch);
+  if (mainWin && !mainWin.isDestroyed()) {
+    mainWin.webContents.send("auto-update-status", { ...updateState });
+  }
+  return { ...updateState };
+};
+
+// 上次已下载好安装包时直接进入「可更新」状态，不依赖网络
+const restoreDownloadedInstaller = () => {
+  if (!isAutoUpdateSupported()) return false;
+  let entries = [];
+  try {
+    entries = fs.readdirSync(getUpdateDir());
+  } catch (error) {
+    return false;
+  }
+  for (const name of entries) {
+    const matched = /^Koodo-Reader-(.+)-(x64|ia32|arm64)-Win\.exe$/.exec(name);
+    if (!matched) continue;
+    const filePath = path.join(getUpdateDir(), name);
+    if (compareUpdateVersion(matched[1], packageJson.version) <= 0) {
+      // 当前版本及更旧的安装包留着没用，清掉避免误装
+      try {
+        fs.unlinkSync(filePath);
+      } catch (error) {
+        // 删除失败不影响使用
+      }
+      continue;
+    }
+    updateTargetVersion = normalizeVersion(matched[1]);
+    emitUpdateState({
+      status: "downloaded",
+      version: updateTargetVersion,
+      progress: 100,
+    });
+    return true;
+  }
+  return false;
+};
+
+const fetchLatestRelease = () =>
+  new Promise((resolve, reject) => {
+    const request = net.request({
+      url: `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`,
+      redirect: "follow",
+    });
+    request.setHeader("User-Agent", "Koodo-Reader");
+    request.setHeader("Accept", "application/vnd.github+json");
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try {
+        request.abort();
+      } catch (error) {
+        // 忽略中止异常
+      }
+      reject(new Error("请求更新信息超时"));
+    }, 20000);
+    request.on("response", (response) => {
+      if (response.statusCode !== 200) {
+        response.on("data", () => {});
+        response.on("end", () => {});
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error(`HTTP ${response.statusCode}`));
+        return;
+      }
+      let body = "";
+      response.on("data", (chunk) => {
+        body += chunk.toString();
+      });
+      response.on("error", (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      });
+      response.on("end", () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try {
+          resolve(JSON.parse(body));
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
+    request.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+    request.end();
+  });
+
+const getHeaderValue = (headers, name) => {
+  const value = headers && (headers[name] || headers[name.toLowerCase()]);
+  if (Array.isArray(value)) return value[0];
+  return value;
+};
+
+// 单个源下载到 .part：成功 resolve，失败 reject；期间负责断点续传、空闲超时与进度上报
+const downloadInstallerFromUrl = (targetUrl, partPath, onProgress) => {
+  return new Promise((resolve, reject) => {
+    // 已下载的部分保留在 .part 里，续传时用 Range 从断点继续，慢网络下不必每次重来
+    let startBytes = 0;
+    try {
+      startBytes = fs.statSync(partPath).size;
+    } catch (error) {
+      startBytes = 0;
+    }
+    let file = fs.createWriteStream(partPath, {
+      flags: startBytes > 0 ? "a" : "w",
+    });
+    updateFileStream = file;
+    const request = net.request({ url: targetUrl, redirect: "follow" });
+    downloadRequest = request;
+    request.setHeader("User-Agent", "Koodo-Reader");
+    if (startBytes > 0) {
+      request.setHeader("Range", `bytes=${startBytes}-`);
+    }
+    let settled = false;
+    let totalSize = startBytes;
+    let received = startBytes;
+    let idleTimer = null;
+    const clearIdle = () => {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    };
+    // 长时间收不到数据就放弃当前源，换下一个源（已下载的部分保留）
+    const armIdle = () => {
+      clearIdle();
+      idleTimer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try {
+          request.abort();
+        } catch (error) {
+          // 忽略中止异常
+        }
+        clearIdle();
+        downloadRequest = null;
+        updateFileStream = null;
+        try {
+          file.end();
+        } catch (error) {
+          // 忽略流结束异常
+        }
+        reject(new Error("下载超时"));
+      }, 45000);
+    };
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearIdle();
+      downloadRequest = null;
+      updateFileStream = null;
+      callback(value);
+    };
+    armIdle();
+    request.on("response", (response) => {
+      const isPartial = response.statusCode === 206;
+      if (response.statusCode !== 200 && !isPartial) {
+        // 消费掉响应体，避免连接挂住
+        response.on("data", () => {});
+        response.on("end", () => {});
+        finish(reject, new Error(`HTTP ${response.statusCode}`));
+        return;
+      }
+      const contentLength =
+        parseInt(getHeaderValue(response.headers, "content-length"), 10) || 0;
+      if (!isPartial) {
+        // 服务端不支持续传（或本来就是全新下载），从头写
+        startBytes = 0;
+        received = 0;
+        totalSize = contentLength;
+        file.destroy();
+        file = fs.createWriteStream(partPath, { flags: "w" });
+        updateFileStream = file;
+      } else {
+        const contentRange = getHeaderValue(response.headers, "content-range");
+        const rangeTotal =
+          typeof contentRange === "string"
+            ? parseInt((contentRange.split("/")[1] || "").trim(), 10) || 0
+            : 0;
+        totalSize = rangeTotal || startBytes + contentLength;
+      }
+      response.on("data", (chunk) => {
+        received += chunk.length;
+        armIdle();
+        file.write(chunk);
+        onProgress(received, totalSize);
+      });
+      response.on("error", (error) => {
+        try {
+          file.end();
+        } catch (error) {
+          // 忽略流结束异常
+        }
+        finish(reject, error);
+      });
+      response.on("end", () => {
+        file.end(() => {
+          // 连接提前断开时 body 会不完整，保留 .part 以便下次续传
+          if (totalSize > 0 && received < totalSize) {
+            finish(reject, new Error(`下载不完整 ${received}/${totalSize}`));
+            return;
+          }
+          finish(resolve, received);
+        });
+      });
+    });
+    request.on("error", (error) => {
+      try {
+        file.destroy();
+      } catch (error) {
+        // 忽略流销毁异常
+      }
+      finish(reject, error);
+    });
+    request.end();
+  });
+};
+
+const startUpdateDownload = (version) => {
+  const target = normalizeVersion(version);
+  if (!target || updateState.status === "downloading") return { ...updateState };
+  updateTargetVersion = target;
+  const installerPath = getUpdateInstallerPath(target);
+  if (fs.existsSync(installerPath)) {
+    return emitUpdateState({
+      status: "downloaded",
+      version: target,
+      progress: 100,
+    });
+  }
+  const partPath = `${installerPath}.part`;
+  try {
+    fs.mkdirSync(getUpdateDir(), { recursive: true });
+  } catch (error) {
+    return emitUpdateState({
+      status: "error",
+      version: target,
+      error: error.message,
+    });
+  }
+  emitUpdateState({
+    status: "downloading",
+    version: target,
+    progress: 0,
+    downloadedMB: 0,
+    totalMB: 0,
+    error: "",
+  });
+  const assetUrl = `https://github.com/${UPDATE_REPO}/releases/download/v${target}/${path.basename(
+    installerPath
+  )}`;
+  const onProgress = (received, total) => {
+    // 进度事件节流，避免每块数据都跨进程发消息
+    const now = Date.now();
+    const isLast = total > 0 && received >= total;
+    if (!isLast && now - updateProgressAt < 300) return;
+    updateProgressAt = now;
+    const progress = total ? Math.min(100, (received / total) * 100) : 0;
+    const downloadedMB = (received / 1024 / 1024).toFixed(2);
+    const totalMB = (total / 1024 / 1024).toFixed(2);
+    if (mainWin && !mainWin.isDestroyed()) {
+      mainWin.webContents.send("download-app-progress", {
+        progress: progress.toFixed(2),
+        downloadedMB,
+        totalMB,
+      });
+    }
+    emitUpdateState({
+      progress: Number(progress.toFixed(1)),
+      downloadedMB: Number(downloadedMB),
+      totalMB: Number(totalMB),
+    });
+  };
+  // 直连 GitHub 在国内常被重置，失败后依次换公共加速镜像重试
+  const tryMirrors = async () => {
+    let lastError = null;
+    for (const prefix of UPDATE_MIRROR_PREFIXES) {
+      if (updateState.status !== "downloading") return;
+      try {
+        await downloadInstallerFromUrl(
+          `${prefix}${assetUrl}`,
+          partPath,
+          onProgress
+        );
+        if (fs.existsSync(installerPath)) fs.unlinkSync(installerPath);
+        fs.renameSync(partPath, installerPath);
+        console.info("更新包下载完成:", installerPath);
+        let totalMB = updateState.totalMB;
+        try {
+          totalMB = Number(
+            (fs.statSync(installerPath).size / 1024 / 1024).toFixed(2)
+          );
+        } catch (error) {
+          // 取不到大小就沿用下载时的统计值
+        }
+        emitUpdateState({
+          status: "downloaded",
+          version: target,
+          progress: 100,
+          downloadedMB: totalMB,
+          totalMB,
+        });
+        updateRetryCount = 0;
+        return;
+      } catch (error) {
+        lastError = error;
+        console.error(
+          "下载更新包失败，尝试下一个源:",
+          prefix || "github",
+          error && error.message ? error.message : error
+        );
+        // .part 里已下载的字节保留，换源后从断点继续
+      }
+    }
+    // 取消下载时状态已被重置，不要覆盖成 error
+    if (updateState.status !== "downloading") return;
+    emitUpdateState({
+      status: "error",
+      error:
+        (lastError && lastError.message) ||
+        "更新包下载失败，请稍后重试或到发布页手动下载",
+    });
+    // 网络波动时自动再试几次，已下载的部分会续传
+    if (updateRetryCount < 3) {
+      updateRetryCount += 1;
+      setTimeout(() => {
+        if (updateState.status === "error") {
+          startUpdateDownload(target);
+        }
+      }, 120000);
+    }
+  };
+  tryMirrors();
+  return { ...updateState };
+};
+
+const checkForUpdate = async ({ download = true } = {}) => {
+  if (!isAutoUpdateSupported() || updateState.status === "downloading") {
+    return { ...updateState };
+  }
+  // 已经下载好安装包时不要重新检查，避免覆盖「可更新」状态
+  if (updateState.status === "downloaded") {
+    return { ...updateState };
+  }
+  emitUpdateState({ status: "checking", error: "" });
+  try {
+    const release = await fetchLatestRelease();
+    const latest = normalizeVersion(release && release.tag_name);
+    if (!latest || compareUpdateVersion(latest, packageJson.version) <= 0) {
+      return emitUpdateState({ status: "idle", version: "" });
+    }
+    updateTargetVersion = latest;
+    if (fs.existsSync(getUpdateInstallerPath(latest))) {
+      return emitUpdateState({
+        status: "downloaded",
+        version: latest,
+        progress: 100,
+      });
+    }
+    const assetName = getUpdateInstallerName(latest);
+    const assets = (release && release.assets) || [];
+    if (!assets.some((asset) => asset && asset.name === assetName)) {
+      return emitUpdateState({
+        status: "error",
+        version: latest,
+        error: `未找到安装包 ${assetName}`,
+      });
+    }
+    if (!download) {
+      return emitUpdateState({ status: "idle", version: latest });
+    }
+    return startUpdateDownload(latest);
+  } catch (error) {
+    console.error("检查更新失败:", error.message || error);
+    return emitUpdateState({
+      status: "error",
+      error: (error && error.message) || String(error),
+    });
+  }
+};
+
+const installDownloadedUpdate = () => {
+  const version = updateTargetVersion || updateState.version;
+  const installerPath = version ? getUpdateInstallerPath(version) : "";
+  if (!installerPath || !fs.existsSync(installerPath)) {
+    return { ok: false, reason: "missing" };
+  }
+  // 先退出应用再启动安装程序，避免文件锁定导致覆盖安装失败
+  app.once("will-quit", () => {
+    try {
+      const { spawn } = require("child_process");
+      const child = spawn(installerPath, ["/S", "--updated", "--force-run"], {
+        stdio: "ignore",
+        detached: true,
+        windowsHide: true,
+      });
+      child.unref();
+    } catch (error) {
+      console.error("启动更新安装程序失败:", error.message);
+    }
+  });
+  setTimeout(() => app.quit(), 150);
+  return { ok: true, version };
+};
+
+const scheduleAutoUpdateCheck = () => {
+  if (!isAutoUpdateSupported()) return;
+  if (restoreDownloadedInstaller()) return;
+  setTimeout(() => {
+    checkForUpdate();
+  }, AUTO_UPDATE_CHECK_DELAY);
+};
+
 const RESIZE_THROTTLE_MS = 300;
 
 const throttle = (func, wait = RESIZE_THROTTLE_MS) => {
@@ -982,12 +1459,26 @@ const createMainWin = () => {
     });
   });
   ipcMain.handle("cancel-download-app", (event, arg) => {
-    // Implement cancellation logic here
-    // Note: In this example, we are not keeping a reference to the request,
-    // so we cannot actually abort it. This is a placeholder for demonstration.
+    // 取消下载：中止请求并丢弃已写入的临时文件
     if (downloadRequest) {
       downloadRequest.abort();
       downloadRequest = null;
+    }
+    if (updateFileStream) {
+      try {
+        updateFileStream.destroy();
+      } catch (err) {
+        // 忽略流销毁异常
+      }
+      updateFileStream = null;
+    }
+    if (updateState.status === "downloading") {
+      emitUpdateState({
+        status: "idle",
+        progress: 0,
+        downloadedMB: 0,
+        totalMB: 0,
+      });
     }
     event.returnValue = "cancelled";
   });
@@ -998,115 +1489,22 @@ const createMainWin = () => {
   ipcMain.handle("discord-rpc-clear", async (event) => {
     await clearDiscordActivity();
   });
-  // 更新源：自建 fork 的 GitHub Releases，资产命名由 package.json 的 nsis.artifactName 决定
-  const UPDATE_REPO = "guohong-gh/koodo-reader";
+  // 自动更新：查询状态 / 立即检查 / 一键重启安装
+  ipcMain.handle("auto-update-state", () => ({ ...updateState }));
+  ipcMain.handle("auto-update-check", async () => await checkForUpdate());
+  ipcMain.handle("auto-update-install", () => installDownloadedUpdate());
+  // 更新弹窗里的「下载」按钮：改为后台下载，下载完成后由用户点「重启并更新」
   ipcMain.handle("update-win-app", (event, config) => {
-    let fileName = `koodo-reader-installer.exe`;
-    let supportedArchs = ["x64", "ia32", "arm64"];
-    //get system arch
-    let arch = os.arch();
-    if (!supportedArchs.includes(arch)) {
+    const version = normalizeVersion(
+      (config && config.version) || updateState.version
+    );
+    if (!version) return;
+    if (fs.existsSync(getUpdateInstallerPath(version))) {
+      updateTargetVersion = version;
+      emitUpdateState({ status: "downloaded", version, progress: 100 });
       return;
     }
-
-    let url = `https://github.com/${UPDATE_REPO}/releases/download/v${config.version}/Koodo-Reader-${config.version}-${arch}-Win.exe`;
-    const https = require("https");
-    const { spawn } = require("child_process");
-    const file = fs.createWriteStream(path.join(app.getPath("temp"), fileName));
-    const requestOptions = { headers: { "User-Agent": "Koodo-Reader" } };
-    const onResponse = (currentUrl, res) => {
-      // GitHub 资产下载会 302 跳转到 objects.githubusercontent.com，需要跟随重定向
-      if (
-        [301, 302, 303, 307, 308].includes(res.statusCode) &&
-        res.headers.location
-      ) {
-        res.resume();
-        const nextUrl = new URL(res.headers.location, currentUrl).toString();
-        downloadRequest = https.get(
-          nextUrl,
-          requestOptions,
-          onResponse.bind(null, nextUrl)
-        );
-        downloadRequest.on("error", (err) => {
-          console.error("请求更新包失败:", err.message);
-          file.destroy();
-        });
-        return;
-      }
-      if (res.statusCode !== 200) {
-        console.error(`下载更新包失败，HTTP 状态码: ${res.statusCode}`);
-        res.resume();
-        file.destroy();
-        return;
-      }
-      const totalSize = parseInt(res.headers["content-length"], 10);
-      let downloadedSize = 0;
-      res.on("data", (chunk) => {
-        downloadedSize += chunk.length;
-        const progress = ((downloadedSize / totalSize) * 100).toFixed(2);
-        const downloadedMB = (downloadedSize / 1024 / 1024).toFixed(2);
-        const totalMB = (totalSize / 1024 / 1024).toFixed(2);
-        if (!mainWin || mainWin.isDestroyed()) return;
-        mainWin.webContents.send("download-app-progress", {
-          progress,
-          downloadedMB,
-          totalMB,
-        });
-      });
-      // 取消下载或网络中断时，res 的 error 事件无人处理会让主进程崩溃
-      res.on("error", (err) => {
-        console.error("下载更新包失败:", err.message);
-        file.destroy();
-      });
-      file.on("error", (err) => {
-        console.error("写入更新包失败:", err.message);
-      });
-
-      res.pipe(file);
-      file.on("finish", () => {
-        console.info("\n下载完成！");
-        file.close();
-
-        let updateExePath = path.join(app.getPath("temp"), fileName);
-        if (!fs.existsSync(updateExePath)) {
-          console.error("更新包不存在:", updateExePath);
-          return;
-        }
-        // 验证文件可执行性
-        try {
-          fs.accessSync(updateExePath, fs.constants.X_OK);
-          console.info("更新包可执行性验证通过");
-        } catch (err) {
-          console.error("更新包不可执行:", err.message);
-          return;
-        }
-        try {
-          // 先退出应用，再启动安装程序，避免文件锁定导致覆盖安装失败
-          app.once("will-quit", () => {
-            const child = spawn(updateExePath, [], {
-              stdio: "ignore",
-              detached: true,
-              shell: true,
-              windowsHide: false,
-            });
-            child.unref();
-          });
-          app.quit();
-        } catch (err) {
-          console.error(`spawn 执行异常: ${err.message}`);
-        }
-      });
-    };
-    downloadRequest = https.get(
-      url,
-      requestOptions,
-      onResponse.bind(null, url)
-    );
-    // 请求本身失败（断网、取消下载）时同样不能让 error 事件冒泡到主进程
-    downloadRequest.on("error", (err) => {
-      console.error("请求更新包失败:", err.message);
-      file.destroy();
-    });
+    startUpdateDownload(version);
   });
   ipcMain.handle("open-book", (event, config) => {
     let { url, isMergeWord, isAutoFullscreen, isAutoMaximize, isPreventSleep } =
@@ -2551,6 +2949,8 @@ app.on("ready", async () => {
   await applyProxyToSession();
   applyNativeThemeSource(store.get("appSkin"));
   createMainWin();
+  // 启动后自动检查并后台下载更新，下载完成后由用户点一次「重启并更新」
+  scheduleAutoUpdateCheck();
 });
 app.on("before-quit", () => {
   isQuitting = true;

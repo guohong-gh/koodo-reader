@@ -82,6 +82,20 @@ const UpdateInfo = () => {
             ConfigService.getReaderConfig("isDisableUpdate") !== "yes" ||
             useAppStore.getState().manager.isAuthed
           ) {
+            // 后台自动下载已接管更新流程时不再弹窗，避免重复打扰
+            let autoState: any = null;
+            try {
+              autoState = await window.electronAPI.invoke("auto-update-state");
+            } catch (error) {
+              autoState = null;
+            }
+            if (
+              autoState &&
+              (autoState.status === "downloading" ||
+                autoState.status === "downloaded")
+            ) {
+              return;
+            }
             setUpdateLog(res);
             handleNewDialog(true);
           } else {
@@ -192,6 +206,22 @@ const UpdateInfo = () => {
                           );
                         }
                       );
+                      // 下载完成后不再自动退出安装，改为提示用户点「重启并更新」
+                      ipcRenderer.on("auto-update-status", (state: any) => {
+                        if (state && state.status === "downloaded") {
+                          setIsDownloading(false);
+                          toast.success(t("Update downloaded"), {
+                            id: "download-progress",
+                            position: "bottom-center",
+                          });
+                        } else if (state && state.status === "error") {
+                          setIsDownloading(false);
+                          toast.error(t("Download failed"), {
+                            id: "download-progress",
+                            position: "bottom-center",
+                          });
+                        }
+                      });
                       ipcRenderer.invoke("update-win-app", {
                         version: updateLog.version,
                       });

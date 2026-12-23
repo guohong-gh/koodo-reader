@@ -1,0 +1,139 @@
+.update-banner {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  width: 268px;
+  padding: 12px 14px 13px;
+  border-radius: 10px;
+  border-left: 3px solid #2684d2;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color: #151515;
+  font-size: 13px;
+  animation: updateBannerIn 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes updateBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-theme="dark"] .update-banner {
+  background: rgba(38, 38, 40, 0.97);
+  color: #f2efe7;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.update-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.update-banner-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2684d2;
+  box-shadow: 0 0 6px rgba(38, 132, 210, 0.8);
+  animation: updateBannerPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes updateBannerPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.update-banner-title {
+  flex: 1;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.update-banner-version {
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.update-banner-bar {
+  margin-top: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .update-banner-bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.update-banner-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #151515, #2684d2);
+  transition: width 0.3s ease;
+}
+
+.update-banner-hint {
+  margin-top: 7px;
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.update-banner-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.update-banner-later {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.update-banner-later:hover {
+  opacity: 0.9;
+}
+
+.update-banner-now {
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 5px;
+  background: #2684d2;
+  color: #f2efe7;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(21, 21, 21, 0.35);
+}
+
+.update-banner-now:hover {
+  background: #1f74bd;
+}
+
+.update-banner-now:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

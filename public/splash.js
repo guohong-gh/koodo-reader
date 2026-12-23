@@ -144,7 +144,7 @@
     '<div class="ks-black-title">Koodo Reader</div>' +
     '<div class="ks-black-sub">LIBRARY TERMINAL · 本地书库</div>' +
     "</div>" +
-    '<div class="ks-black-foot">LOADING KERNEL · v2.5.5</div>' +
+    '<div class="ks-black-foot">LOADING KERNEL · v2.5.6</div>' +
     "</div>" +
     '<div class="ks-flash" aria-hidden="true"></div>' +
     '<span class="ks-wipe" aria-hidden="true"></span>' +

@@ -5,6 +5,9 @@ const INVOKE_CHANNELS = new Set([
   "discord-rpc-update",
   "discord-rpc-clear",
   "update-win-app",
+  "auto-update-state",
+  "auto-update-check",
+  "auto-update-install",
   "open-book",
   "generate-tts",
   "get-tts-voices",
@@ -122,6 +125,7 @@ const EVENT_CHANNELS = new Set([
   "open-note-from-link",
   "picker-finished",
   "download-app-progress",
+  "auto-update-status",
   "backup-progress",
   "restore-progress",
 ]);
