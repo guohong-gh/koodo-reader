@@ -1,0 +1,1111 @@
+/* Koodo Reader 启动动画 · 莱茵终端（独立覆盖层，所有选择器限定在 #koodo-splash 内） */
+html.ks-booting,
+html.ks-booting body {
+  background-color: #0b0a0a !important;
+}
+
+#koodo-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(70% 72% at 50% 46%, #181715 0%, #0a0a0a 74%);
+  color: #151515;
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+#koodo-splash *,
+#koodo-splash *::before,
+#koodo-splash *::after {
+  box-sizing: border-box;
+}
+
+#koodo-splash.ks-out {
+  pointer-events: none;
+  animation: ksShellOut 0.52s ease both;
+}
+#koodo-splash.ks-skip {
+  pointer-events: none;
+  animation: ksShellOut 0.22s ease both;
+}
+@keyframes ksShellOut {
+  0% { opacity: 1; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ===== 舞台 ===== */
+#koodo-splash .ks-stage {
+  position: relative;
+  width: 860px;
+  height: 540px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #f2efe7;
+  color: #151515;
+  box-shadow: 0 34px 84px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+  transform: scale(var(--ks-scale, 1));
+  transform-origin: center center;
+  cursor: pointer;
+}
+
+#koodo-splash .ks-stage.ks-out {
+  animation: ksStageOut 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes ksStageOut {
+  0% {
+    opacity: 1;
+    transform: scale(var(--ks-scale, 1));
+    filter: brightness(1) blur(0);
+  }
+  30% { opacity: 1; filter: brightness(1.12) blur(0); }
+  100% {
+    opacity: 0;
+    transform: scale(calc(var(--ks-scale, 1) * 1.035));
+    filter: brightness(1.2) blur(4px);
+  }
+}
+
+/* ===== 纸面 ===== */
+#koodo-splash .ks-paper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 20% 0%, #f7f4ed 0%, #f1eee6 48%, #ebe7de 100%);
+  animation: ksPaperDrift 9.8s cubic-bezier(0.25, 0.4, 0.3, 1) both;
+}
+@keyframes ksPaperDrift {
+  0% { transform: scale(1.045) translateX(-6px); }
+  30% { transform: scale(1.02) translateX(0); }
+  100% { transform: scale(1.008) translateX(2px); }
+}
+
+#koodo-splash .ks-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.34);
+  transform-origin: 50% 50%;
+  animation: ksPanelIn 0.9s cubic-bezier(0.2, 0.75, 0.25, 1) 1.12s both;
+}
+#koodo-splash .ks-pa { left: 17%; width: 13%; background: rgba(255, 255, 255, 0.42); }
+#koodo-splash .ks-pb { left: 47%; width: 19%; background: rgba(255, 255, 255, 0.22); animation-delay: 1.22s; }
+#koodo-splash .ks-pc { left: 79%; width: 11%; background: rgba(20, 20, 20, 0.022); animation-delay: 1.32s; }
+@keyframes ksPanelIn {
+  0% { transform: scaleY(0.25); opacity: 0; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+#koodo-splash .ks-grid {
+  position: absolute;
+  inset: -30px;
+  background-image: linear-gradient(rgba(38, 132, 210, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(38, 132, 210, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(20, 20, 20, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 20, 20, 0.035) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+  -webkit-mask-image: radial-gradient(78% 80% at 50% 46%, #000 25%, transparent 90%);
+  mask-image: radial-gradient(78% 80% at 50% 46%, #000 25%, transparent 90%);
+  opacity: 0.85;
+  animation: ksGridPan 20s linear infinite;
+  pointer-events: none;
+}
+@keyframes ksGridPan {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 80px 40px, 80px 40px, 16px 8px, 16px 8px; }
+}
+
+#koodo-splash .ks-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(20, 20, 20, 0.055);
+  transform-origin: 50% 50%;
+  animation: ksRuleIn 0.95s cubic-bezier(0.2, 0.75, 0.25, 1) 1.18s both;
+}
+#koodo-splash .ks-r1 { top: 31%; }
+#koodo-splash .ks-r2 { top: 72%; animation-delay: 1.28s; }
+@keyframes ksRuleIn {
+  0% { transform: scaleX(0); opacity: 0; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+#koodo-splash .ks-sheen {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -40%;
+  width: 24%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6) 45%, rgba(77, 168, 236, 0.18) 58%, transparent);
+  filter: blur(9px);
+  transform: skewX(-16deg);
+  opacity: 0;
+  animation: ksSheen 6.2s ease-in-out 1.8s infinite;
+  pointer-events: none;
+}
+@keyframes ksSheen {
+  0%, 48% { left: -40%; opacity: 0; }
+  56% { opacity: 0.85; }
+  86% { left: 118%; opacity: 0.6; }
+  100% { left: 125%; opacity: 0; }
+}
+
+#koodo-splash .ks-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#koodo-splash .ks-particles i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #2684d2;
+  box-shadow: 0 0 8px rgba(38, 132, 210, 0.85);
+  opacity: 0;
+  animation: ksDust 6.5s ease-in-out infinite;
+}
+#koodo-splash .ks-particles i:nth-child(1) { left: 12%; top: 70%; animation-delay: 0.4s; }
+#koodo-splash .ks-particles i:nth-child(2) { left: 26%; top: 24%; animation-delay: 2.1s; animation-duration: 7.4s; width: 2px; height: 2px; }
+#koodo-splash .ks-particles i:nth-child(3) { left: 63%; top: 76%; animation-delay: 3.3s; }
+#koodo-splash .ks-particles i:nth-child(4) { left: 82%; top: 30%; animation-delay: 1.2s; animation-duration: 8s; width: 2px; height: 2px; }
+#koodo-splash .ks-particles i:nth-child(5) { left: 90%; top: 62%; animation-delay: 4.4s; }
+#koodo-splash .ks-particles i:nth-child(6) { left: 42%; top: 84%; animation-delay: 5.2s; width: 2px; height: 2px; }
+@keyframes ksDust {
+  0% { opacity: 0; transform: translateY(18px) scale(0.6); }
+  28% { opacity: 0.6; }
+  68% { opacity: 0.32; }
+  100% { opacity: 0; transform: translateY(-52px) scale(1.05); }
+}
+
+#koodo-splash .ks-grain {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(20, 20, 20, 0.022) 0 1px, transparent 1px 4px),
+    radial-gradient(rgba(20, 20, 20, 0.05) 0.6px, transparent 0.6px);
+  background-size: auto, 4px 4px;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+#koodo-splash .ks-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  z-index: 3;
+  border: 0 solid rgba(38, 132, 210, 0.6);
+}
+#koodo-splash .ks-c1 { left: 16px; top: 16px; border-left-width: 1.5px; border-top-width: 1.5px; }
+#koodo-splash .ks-c2 { right: 16px; top: 16px; border-right-width: 1.5px; border-top-width: 1.5px; }
+#koodo-splash .ks-c3 { left: 16px; bottom: 14px; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+#koodo-splash .ks-c4 { right: 16px; bottom: 14px; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+
+/* ===== 顶栏 ===== */
+#koodo-splash .ks-topbar {
+  position: absolute;
+  z-index: 4;
+  top: 26px;
+  left: 32px;
+  right: 32px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  opacity: 0;
+  animation: ksFadeIn 0.5s ease 1.32s both;
+}
+@keyframes ksFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes ksFadeUp {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+#koodo-splash .ks-id {
+  position: relative;
+  padding-left: 14px;
+}
+#koodo-splash .ks-id::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 4px;
+  background: #2684d2;
+  transform-origin: 50% 0%;
+  animation: ksBarGrow 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 1.3s both;
+}
+@keyframes ksBarGrow {
+  0% { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+#koodo-splash .ks-id .ks-title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.05;
+  color: #151515;
+  animation: ksTrackIn 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) 1.36s both;
+}
+@keyframes ksTrackIn {
+  0% { opacity: 0; letter-spacing: 0.42em; filter: blur(3px); }
+  100% { opacity: 1; letter-spacing: 0.16em; filter: blur(0); }
+}
+#koodo-splash .ks-id .ks-sub {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  color: #151515;
+  animation: ksFadeUp 0.5s ease 1.48s both;
+}
+#koodo-splash .ks-id .ks-meta {
+  margin-top: 8px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: rgba(20, 20, 20, 0.46);
+  animation: ksFadeUp 0.5s ease 1.58s both;
+}
+
+#koodo-splash .ks-topright {
+  text-align: right;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 8.5px;
+  line-height: 1.7;
+  letter-spacing: 0.14em;
+  color: rgba(20, 20, 20, 0.5);
+}
+#koodo-splash .ks-topright > div {
+  animation: ksFadeUp 0.45s ease 1.44s both;
+}
+#koodo-splash .ks-topright > div:nth-child(2) {
+  animation-delay: 1.56s;
+}
+#koodo-splash .ks-skip {
+  pointer-events: auto;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(20, 20, 20, 0.45);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#koodo-splash .ks-skip:hover { color: #151515; }
+
+/* ===== 准星 / 进度环 ===== */
+#koodo-splash .ks-reticle {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 49%;
+  width: 400px;
+  height: 400px;
+  margin-left: -200px;
+  margin-top: -200px;
+  color: rgba(20, 20, 20, 0.42);
+  pointer-events: none;
+  opacity: 0;
+  animation: ksReticleIn 1s cubic-bezier(0.16, 0.8, 0.24, 1) 1.26s both;
+}
+@keyframes ksReticleIn {
+  0% { opacity: 0; transform: scale(0.86) rotate(-18deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+#koodo-splash .ks-reticle svg,
+#koodo-splash .ks-bigring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#koodo-splash .ks-ret-rot {
+  transform-origin: 180px 180px;
+  animation: ksSpin 46s linear infinite;
+}
+#koodo-splash .ks-ret-rev {
+  transform-origin: 180px 180px;
+  animation: ksSpinRev 32s linear infinite;
+}
+#koodo-splash .ks-ret-blue {
+  filter: drop-shadow(0 0 3px rgba(38, 132, 210, 0.65));
+}
+@keyframes ksSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ksSpinRev {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+#koodo-splash .ks-bigring {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 49%;
+  width: 540px;
+  height: 540px;
+  margin-left: -270px;
+  margin-top: -270px;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 12px rgba(38, 132, 210, 0.2));
+}
+#koodo-splash .ks-ring-orbit {
+  transform-origin: 180px 180px;
+  animation: ksSpin 18s linear infinite;
+}
+#koodo-splash .ks-ring-prog {
+  stroke: #2684d2;
+  filter: drop-shadow(0 0 5px rgba(38, 132, 210, 0.55));
+}
+#koodo-splash .ks-stage.verify .ks-bigring {
+  animation: ksFadeIn 0.3s ease both;
+}
+#koodo-splash .ks-stage.verify .ks-ring-prog {
+  animation: ksRingDraw 1.05s cubic-bezier(0.25, 0.6, 0.3, 1) 0.1s both;
+}
+@keyframes ksRingDraw {
+  0% { stroke-dashoffset: 88; }
+  100% { stroke-dashoffset: 0; }
+}
+
+/* ===== 步骤 ===== */
+#koodo-splash .ks-steps {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#koodo-splash .ks-step {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 86%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0;
+}
+#koodo-splash .ks-step.active {
+  animation: ksStepIn 0.58s cubic-bezier(0.16, 0.8, 0.24, 1) both;
+}
+@keyframes ksStepIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 22px)) scale(0.985);
+    filter: blur(6px);
+    clip-path: inset(0 0 100% 0);
+  }
+  58% { opacity: 1; filter: blur(0); }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    filter: blur(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+#koodo-splash .ks-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: rgba(38, 132, 210, 0.88);
+  font-weight: 600;
+}
+#koodo-splash .ks-index::before {
+  content: "";
+  width: 14px;
+  height: 1.5px;
+  background: #2684d2;
+}
+
+#koodo-splash .ks-cn {
+  display: block;
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  line-height: 1.25;
+  color: #141414;
+  white-space: nowrap;
+}
+#koodo-splash .ks-cn::after {
+  content: "";
+  display: block;
+  width: 0;
+  height: 2px;
+  margin: 11px auto 0;
+  background: linear-gradient(90deg, transparent, #2684d2 18%, #2684d2 82%, transparent);
+  opacity: 0;
+}
+#koodo-splash .ks-step.active .ks-cn::after {
+  animation: ksUnderline 0.75s cubic-bezier(0.2, 0.75, 0.25, 1) 0.14s both;
+}
+@keyframes ksUnderline {
+  0% { width: 0; opacity: 0; }
+  100% { width: 76px; opacity: 1; }
+}
+
+#koodo-splash .ks-en {
+  margin-top: 12px;
+  min-height: 15px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  color: rgba(20, 20, 20, 0.56);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#koodo-splash .ks-en::after {
+  content: "▌";
+  margin-left: 3px;
+  color: #2684d2;
+  animation: ksCaret 0.9s steps(2) infinite;
+}
+@keyframes ksCaret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+#koodo-splash .ks-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  padding: 8px 18px;
+  border: 1px solid rgba(21, 21, 21, 0.28);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.58);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #151515;
+  box-shadow: 0 6px 18px rgba(21, 21, 21, 0.06);
+  animation: ksPromptPulse 1.7s ease-in-out infinite;
+}
+@keyframes ksPromptPulse {
+  0%, 100% { box-shadow: 0 6px 18px rgba(21, 21, 21, 0.06), 0 0 0 0 rgba(38, 132, 210, 0.3); }
+  55% { box-shadow: 0 6px 18px rgba(21, 21, 21, 0.06), 0 0 0 7px rgba(38, 132, 210, 0); }
+}
+#koodo-splash .ks-prompt .ks-key {
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  background: #2684d2;
+  color: #f2efe7;
+  border-radius: 1px;
+}
+#koodo-splash .ks-prompt .ks-blink {
+  margin-left: -4px;
+  font-size: 11px;
+  animation: ksCaret 1s steps(2) infinite;
+}
+
+/* 身份卡 */
+#koodo-splash .ks-card {
+  width: 336px;
+  margin: 24px auto 0;
+  padding: 12px 10px 10px 14px;
+  border-top: 1px solid rgba(20, 20, 20, 0.2);
+  border-bottom: 1px solid rgba(20, 20, 20, 0.2);
+  border-left: 2px solid #2684d2;
+  background: rgba(255, 255, 255, 0.4);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: rgba(20, 20, 20, 0.85);
+}
+#koodo-splash .ks-card .ks-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  opacity: 0;
+}
+#koodo-splash .ks-card .ks-row span:first-child { color: rgba(20, 20, 20, 0.44); }
+#koodo-splash .ks-step.active .ks-card .ks-row {
+  animation: ksRowIn 0.38s ease both;
+}
+#koodo-splash .ks-step.active .ks-card .ks-row:nth-child(1) { animation-delay: 0.12s; }
+#koodo-splash .ks-step.active .ks-card .ks-row:nth-child(2) { animation-delay: 0.24s; }
+#koodo-splash .ks-step.active .ks-card .ks-row:nth-child(3) { animation-delay: 0.36s; }
+@keyframes ksRowIn {
+  0% { opacity: 0; transform: translateX(-10px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+#koodo-splash .ks-card .ks-ok {
+  align-self: flex-start;
+  margin-top: 5px;
+  padding: 3px 9px;
+  opacity: 0;
+  background: #151515;
+  color: #f2efe7;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  box-shadow: 3px 3px 0 #2684d2;
+}
+#koodo-splash .ks-step.active .ks-card .ks-ok {
+  animation: ksOkIn 0.42s cubic-bezier(0.2, 1.25, 0.4, 1) 0.52s both;
+}
+@keyframes ksOkIn {
+  0% { opacity: 0; transform: translateY(4px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 握手 K 标识 */
+#koodo-splash .ks-glyph {
+  width: 48px;
+  height: 48px;
+  margin: 18px auto 0;
+  color: #151515;
+  position: relative;
+}
+#koodo-splash .ks-glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#koodo-splash .ks-glyph::before,
+#koodo-splash .ks-glyph::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  border: 1px solid rgba(38, 132, 210, 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+#koodo-splash .ks-step3.active .ks-glyph::before {
+  animation: ksHalo 1.8s ease-out 0.3s infinite;
+}
+#koodo-splash .ks-step3.active .ks-glyph::after {
+  animation: ksHalo 1.8s ease-out 1.2s infinite;
+}
+@keyframes ksHalo {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.5); }
+}
+#koodo-splash .ks-step3.active .ks-glyph svg rect {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: ksDraw 0.9s ease-out 0.08s both;
+}
+#koodo-splash .ks-step3.active .ks-glyph svg path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ksDraw 0.75s ease-out 0.4s both;
+}
+#koodo-splash .ks-step3.active .ks-glyph svg circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ksPop 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) 0.95s both;
+}
+@keyframes ksDraw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ksPop {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 日志 */
+#koodo-splash .ks-logs {
+  width: 420px;
+  margin: 16px auto 0;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-align: left;
+  color: #202020;
+}
+#koodo-splash .ks-logs.ks-logs4 { width: 460px; }
+#koodo-splash .ks-logs .ks-log {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 0 5px 11px;
+  border-bottom: 1px solid rgba(20, 20, 20, 0.1);
+  opacity: 0;
+  position: relative;
+}
+#koodo-splash .ks-logs .ks-log::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  background: #2684d2;
+  transform: rotate(45deg);
+}
+#koodo-splash .ks-logs .ks-log b {
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #2684d2;
+  white-space: nowrap;
+}
+#koodo-splash .ks-step.active .ks-log {
+  animation: ksFadeUp 0.32s ease both;
+}
+#koodo-splash .ks-step.active .ks-log.l1 { animation-delay: 0.22s; }
+#koodo-splash .ks-step.active .ks-log.l2 { animation-delay: 0.4s; }
+#koodo-splash .ks-step.active .ks-log.l3 { animation-delay: 0.58s; }
+#koodo-splash .ks-step.active .ks-log.l4 { animation-delay: 0.76s; }
+
+/* 核验通过 */
+#koodo-splash .ks-step5 .ks-cn {
+  font-size: 34px;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+}
+#koodo-splash .ks-badge {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 6px 16px;
+  background: #2684d2;
+  color: #f2efe7;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  box-shadow: 4px 4px 0 rgba(21, 21, 21, 0.85);
+}
+#koodo-splash .ks-step5.active .ks-badge {
+  animation: ksStamped 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) 0.48s both;
+}
+@keyframes ksStamped {
+  0% { opacity: 0; transform: scale(1.28) rotate(-2.5deg); }
+  62% { opacity: 1; transform: scale(0.97) rotate(0.6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* 欢迎步骤 */
+#koodo-splash .ks-welcome-top {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  color: #151515;
+  margin-bottom: 8px;
+}
+#koodo-splash .ks-stage.welcome .ks-welcome-top {
+  animation: ksWelcomeGlitch 0.6s steps(2) both;
+}
+@keyframes ksWelcomeGlitch {
+  0% { opacity: 0; transform: translateX(-6px); text-shadow: 3px 0 rgba(211, 54, 38, 0.8), -3px 0 rgba(38, 132, 210, 0.75); }
+  25% { opacity: 1; transform: translateX(4px); text-shadow: -3px 0 rgba(211, 54, 38, 0.8), 3px 0 rgba(38, 132, 210, 0.75); }
+  55% { transform: translateX(-2px); text-shadow: 2px 0 rgba(211, 54, 38, 0.55), -2px 0 rgba(38, 132, 210, 0.5); }
+  100% { opacity: 1; transform: translateX(0); text-shadow: 0 0 transparent; }
+}
+#koodo-splash .ks-welcome-bar {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  padding: 5px 20px 6px;
+  background: #151515;
+  color: #f2efe7;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  line-height: 1.2;
+  box-shadow: 5px 5px 0 #2684d2;
+}
+#koodo-splash .ks-stage.welcome .ks-welcome-bar {
+  animation: ksWelcomeBarGlitch 0.68s steps(2) both;
+}
+@keyframes ksWelcomeBarGlitch {
+  0% { opacity: 0; transform: translateX(8px) skewX(-2deg); text-shadow: 4px 0 rgba(211, 54, 38, 0.85), -4px 0 rgba(38, 132, 210, 0.8); }
+  22% { opacity: 1; transform: translateX(-6px) skewX(1deg); text-shadow: -4px 0 rgba(211, 54, 38, 0.85), 4px 0 rgba(38, 132, 210, 0.8); }
+  48% { transform: translateX(3px) skewX(-0.5deg); text-shadow: 2px 0 rgba(211, 54, 38, 0.6), -2px 0 rgba(38, 132, 210, 0.55); }
+  100% { opacity: 1; transform: translateX(0) skewX(0); text-shadow: 0 0 transparent; }
+}
+#koodo-splash .ks-welcome-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -55%;
+  width: 36%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: skewX(-18deg);
+}
+#koodo-splash .ks-stage.welcome .ks-welcome-bar::after {
+  animation: ksSweep 1.1s ease-in-out 0.55s both;
+}
+@keyframes ksSweep {
+  0% { left: -55%; }
+  100% { left: 125%; }
+}
+#koodo-splash .ks-kmark {
+  width: 46px;
+  height: 46px;
+  margin: 18px auto 6px;
+  color: #151515;
+}
+#koodo-splash .ks-kmark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#koodo-splash .ks-stage.welcome .ks-kmark svg rect {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: ksDraw 0.8s ease-out 0.18s both;
+}
+#koodo-splash .ks-stage.welcome .ks-kmark svg path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ksDraw 0.7s ease-out 0.42s both;
+}
+#koodo-splash .ks-stage.welcome .ks-kmark svg circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ksPop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) 0.82s both;
+}
+#koodo-splash .ks-welcome-cn {
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(20, 20, 20, 0.78);
+}
+#koodo-splash .ks-stage.welcome .ks-welcome-cn {
+  animation: ksFadeUp 0.5s ease 0.5s both;
+}
+#koodo-splash .ks-welcome-en {
+  margin-top: 8px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  color: rgba(20, 20, 20, 0.44);
+}
+#koodo-splash .ks-stage.welcome .ks-welcome-en {
+  animation: ksFadeUp 0.5s ease 0.68s both;
+}
+
+/* 故障条 */
+#koodo-splash .ks-glitch {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+}
+#koodo-splash .ks-glitch span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(211, 54, 38, 0.6) 25%, rgba(38, 132, 210, 0.55) 70%, transparent);
+  mix-blend-mode: multiply;
+}
+#koodo-splash .ks-glitch span:nth-child(1) { top: 34%; }
+#koodo-splash .ks-glitch span:nth-child(2) { top: 40%; height: 2px; }
+#koodo-splash .ks-glitch span:nth-child(3) { top: 57%; height: 5px; }
+#koodo-splash .ks-stage.welcome .ks-glitch {
+  animation: ksBandsFlick 0.55s steps(2) both;
+}
+@keyframes ksBandsFlick {
+  0% { opacity: 0; transform: translateX(-3%); }
+  30% { opacity: 0.9; transform: translateX(2%); }
+  60% { opacity: 0.55; transform: translateX(-1%); }
+  100% { opacity: 0; transform: translateX(0); }
+}
+
+/* ===== 底栏 ===== */
+#koodo-splash .ks-botbar {
+  position: absolute;
+  z-index: 4;
+  left: 32px;
+  right: 32px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: rgba(20, 20, 20, 0.46);
+  pointer-events: none;
+  opacity: 0;
+  animation: ksFadeIn 0.5s ease 1.32s both;
+}
+#koodo-splash .ks-rb-left span { margin-right: 6px; }
+#koodo-splash .ks-rb-left b { color: rgba(20, 20, 20, 0.78); font-weight: 600; }
+#koodo-splash .ks-pips {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+#koodo-splash .ks-pips i {
+  display: block;
+  width: 11px;
+  height: 2px;
+  background: rgba(20, 20, 20, 0.15);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+#koodo-splash .ks-stage[data-step="1"] .ks-pips i:nth-child(1),
+#koodo-splash .ks-stage[data-step="2"] .ks-pips i:nth-child(-n + 2),
+#koodo-splash .ks-stage[data-step="3"] .ks-pips i:nth-child(-n + 3),
+#koodo-splash .ks-stage[data-step="4"] .ks-pips i:nth-child(-n + 4),
+#koodo-splash .ks-stage[data-step="5"] .ks-pips i:nth-child(-n + 5),
+#koodo-splash .ks-stage[data-step="6"] .ks-pips i:nth-child(-n + 5) {
+  background: #2684d2;
+  box-shadow: 0 0 6px rgba(38, 132, 210, 0.55);
+}
+#koodo-splash .ks-rb-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: rgba(20, 20, 20, 0.62);
+}
+#koodo-splash .ks-rb-center::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #2684d2;
+  box-shadow: 0 0 6px rgba(38, 132, 210, 0.8);
+  animation: ksPulseDot 1.4s ease-in-out infinite;
+}
+@keyframes ksPulseDot {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+#koodo-splash .ks-dots {
+  animation: ksCaret 1.2s steps(2) infinite;
+}
+#koodo-splash .ks-rb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#koodo-splash .ks-line {
+  display: block;
+  width: 58px;
+  height: 2px;
+  background: rgba(20, 20, 20, 0.16);
+}
+#koodo-splash .ks-line b {
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #151515, #2684d2);
+  box-shadow: 0 0 7px rgba(38, 132, 210, 0.5);
+  transition: width 0.32s linear;
+}
+
+/* ===== 黑幕片头 ===== */
+#koodo-splash .ks-black {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: radial-gradient(70% 70% at 50% 44%, #1c1a18 0%, #0c0b0b 72%);
+  color: #f2efe7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: ksBlackOut 0.5s ease 1.2s both;
+}
+@keyframes ksBlackOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+#koodo-splash .ks-black::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background-image: linear-gradient(rgba(242, 239, 231, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(242, 239, 231, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(58% 58% at 50% 50%, #000 10%, transparent 76%);
+  mask-image: radial-gradient(58% 58% at 50% 50%, #000 10%, transparent 76%);
+  animation: ksBlackGrid 12s linear infinite;
+}
+@keyframes ksBlackGrid {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 44px 22px, 44px 22px; }
+}
+#koodo-splash .ks-black-meta {
+  position: absolute;
+  top: 26px;
+  left: 32px;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  color: rgba(242, 239, 231, 0.42);
+}
+#koodo-splash .ks-black-foot {
+  position: absolute;
+  bottom: 20px;
+  left: 32px;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: rgba(242, 239, 231, 0.36);
+}
+#koodo-splash .ks-scan {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 1.5px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, transparent, rgba(77, 168, 236, 0.95), transparent);
+  box-shadow: 0 0 12px rgba(77, 168, 236, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  animation: ksBlackScan 1.25s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+@keyframes ksBlackScan {
+  0% { width: 0; opacity: 0; }
+  18% { opacity: 1; }
+  58% { width: 420px; opacity: 1; }
+  100% { width: 560px; opacity: 0; }
+}
+#koodo-splash .ks-black-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  animation: ksBlackCoreIn 0.62s cubic-bezier(0.2, 0.75, 0.25, 1) 0.18s both;
+}
+@keyframes ksBlackCoreIn {
+  0% { opacity: 0; transform: translateY(8px); filter: blur(3px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+#koodo-splash .ks-black-kmark {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 18px;
+  color: rgba(242, 239, 231, 0.9);
+  filter: drop-shadow(0 0 14px rgba(77, 168, 236, 0.35));
+}
+#koodo-splash .ks-black-kmark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#koodo-splash .ks-black-kmark svg rect {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: ksDraw 0.85s ease-out 0.24s both;
+}
+#koodo-splash .ks-black-kmark svg path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ksDraw 0.75s ease-out 0.46s both;
+}
+#koodo-splash .ks-black-kmark svg circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ksPop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) 0.86s both;
+}
+#koodo-splash .ks-black-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  color: #f2efe7;
+}
+#koodo-splash .ks-black-sub {
+  margin-top: 9px;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(242, 239, 231, 0.5);
+}
+
+/* ===== 过曝 / 退场扫光 ===== */
+#koodo-splash .ks-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: radial-gradient(circle at 50% 44%, #ffffff 0%, #fbf8f2 46%, #ece7db 100%);
+  opacity: 0;
+  pointer-events: none;
+  animation: ksFlash 0.95s ease 0.9s both;
+}
+@keyframes ksFlash {
+  0% { opacity: 0; transform: scale(1.06); }
+  38% { opacity: 1; }
+  46% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1); }
+}
+#koodo-splash .ks-wipe {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -70%;
+  width: 55%;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(77, 168, 236, 0.45) 35%, rgba(255, 255, 255, 0.92) 55%, rgba(38, 132, 210, 0.38) 75%, transparent);
+  transform: skewX(-16deg);
+  filter: blur(2px);
+}
+#koodo-splash .ks-stage.ks-out .ks-wipe {
+  animation: ksWipe 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+@keyframes ksWipe {
+  0% { left: -70%; opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { left: 118%; opacity: 0; }
+}
