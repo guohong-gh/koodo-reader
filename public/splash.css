@@ -45,12 +45,9 @@ html.ks-booting body {
   position: relative;
   width: 860px;
   height: 540px;
-  border-radius: 28px;
   overflow: hidden;
   background: #f2efe7;
   color: #151515;
-  box-shadow: 0 34px 84px rgba(0, 0, 0, 0.68),
-    0 0 0 1px rgba(255, 255, 255, 0.14);
   transform: scale(var(--ks-scale, 1));
   transform-origin: center center;
   cursor: pointer;

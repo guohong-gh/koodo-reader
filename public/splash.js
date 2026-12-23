@@ -144,7 +144,7 @@
     '<div class="ks-black-title">Koodo Reader</div>' +
     '<div class="ks-black-sub">LIBRARY TERMINAL · 本地书库</div>' +
     "</div>" +
-    '<div class="ks-black-foot">LOADING KERNEL · v2.5.3</div>' +
+    '<div class="ks-black-foot">LOADING KERNEL · v2.5.5</div>' +
     "</div>" +
     '<div class="ks-flash" aria-hidden="true"></div>' +
     '<span class="ks-wipe" aria-hidden="true"></span>' +
@@ -166,12 +166,13 @@
   var finishTimer = null;
 
   function fit() {
-    var scale = Math.min(
-      1,
-      (window.innerWidth - 24) / 860,
-      (window.innerHeight - 24) / 540
-    );
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var scale = Math.min(w / 860, h / 540);
     if (!isFinite(scale) || scale <= 0) scale = 1;
+    // 让舞台铺满整个窗口：布局尺寸按比例缩小，再用 transform 放大回整屏
+    stage.style.width = w / scale + "px";
+    stage.style.height = h / scale + "px";
     overlay.style.setProperty("--ks-scale", String(scale));
   }
   fit();
