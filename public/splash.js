@@ -38,7 +38,7 @@
     { n: 5, status: "核验完成 · 权限已授予", bar: "100%", label: "核验通过" },
     { n: 6, status: "欢迎回来", bar: "100%", label: "欢迎回来" },
   ];
-  var DUR = { 1: 950, 2: 1000, 3: 1000, 4: 1100, 5: 1300, 6: 1300 };
+  var DUR = { 1: 600, 2: 660, 3: 760, 4: 700, 5: 760, 6: 850 };
   var KMARK_SVG =
     '<svg viewBox="0 0 64 64" aria-hidden="true">' +
     '<rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="currentColor" stroke-width="1.4"></rect>' +
@@ -61,7 +61,7 @@
     "</div>" +
     '<div class="ks-topbar">' +
     '<div class="ks-id"><div class="ks-title">KOODO</div><div class="ks-sub">READER OS</div><div class="ks-meta">LOCAL LIBRARY TERMINAL · 本地书库终端</div></div>' +
-    '<div class="ks-topright"><div>FILE 0253 — LOCAL</div><div>OFFLINE MODE / 离线模式</div><button class="ks-skip" id="ksSkip" type="button">SKIP · ESC</button></div>' +
+    '<div class="ks-topright"><div>FILE 0253 — LOCAL</div><div>OFFLINE MODE / 离线模式</div><button class="ks-skip" id="ksSkip" type="button"><span class="ks-br">[</span> 跳过 · ESC <span class="ks-br">]</span></button></div>' +
     "</div>" +
     '<div class="ks-reticle" aria-hidden="true"><svg viewBox="0 0 360 360">' +
     '<g class="ks-ret-rot">' +
@@ -144,7 +144,7 @@
     '<div class="ks-black-title">Koodo Reader</div>' +
     '<div class="ks-black-sub">LIBRARY TERMINAL · 本地书库</div>' +
     "</div>" +
-    '<div class="ks-black-foot">LOADING KERNEL · v2.5.6</div>' +
+    '<div class="ks-black-foot">LOADING KERNEL · v2.5.7</div>' +
     "</div>" +
     '<div class="ks-flash" aria-hidden="true"></div>' +
     '<span class="ks-wipe" aria-hidden="true"></span>' +
@@ -166,13 +166,10 @@
   var finishTimer = null;
 
   function fit() {
-    var w = window.innerWidth;
-    var h = window.innerHeight;
-    var scale = Math.min(w / 860, h / 540);
+    var scale = Math.min(window.innerWidth / 860, window.innerHeight / 540);
     if (!isFinite(scale) || scale <= 0) scale = 1;
-    // 让舞台铺满整个窗口：布局尺寸按比例缩小，再用 transform 放大回整屏
-    stage.style.width = w / scale + "px";
-    stage.style.height = h / scale + "px";
+    // 舞台保持 860×540 设计尺寸，由 CSS 的 zoom 负责放大到整屏；
+    // 布局级缩放会让文字按最终尺寸排版，2K 屏上不发虚。
     overlay.style.setProperty("--ks-scale", String(scale));
   }
   fit();
@@ -210,7 +207,7 @@
       if (i >= full.length) {
         clearType();
       }
-    }, 30);
+    }, 22);
   }
 
   function teardown() {
@@ -274,7 +271,7 @@
       function () {
         stage.classList.add("ks-out");
         overlay.classList.add("ks-out");
-        finishTimer = setTimeout(teardown, 620);
+        finishTimer = setTimeout(teardown, 520);
       },
       delay || 0
     );
